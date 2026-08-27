@@ -26,15 +26,23 @@ class PrinterService {
       throw Object.assign(new Error('Impressora não encontrada para o job'), { code: 'PRINTER_NOT_FOUND' });
     }
 
-    const html = renderJob(job, this.printLayoutProvider?.());
     const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
     try {
-      await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+      if (job.document_type === 'FISCAL_DANFCE') {
+        const documentUrl = job.payload?.documentUrl;
+        if (!documentUrl || !/^https:\/\//i.test(documentUrl)) {
+          throw Object.assign(new Error('URL temporária do DANFC-e não foi fornecida'), { code: 'FISCAL_DOCUMENT_URL_MISSING' });
+        }
+        await win.loadURL(documentUrl);
+      } else {
+        const html = renderJob(job, this.printLayoutProvider?.());
+        await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+      }
       await new Promise((resolve, reject) => {
         win.webContents.print({
           silent: true,
           deviceName,
-          printBackground: false,
+          printBackground: job.document_type === 'FISCAL_DANFCE',
           margins: { marginType: 'none' },
         }, (success, failureReason) => {
           if (success) resolve();
