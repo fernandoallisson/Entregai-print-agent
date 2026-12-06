@@ -1,3 +1,7 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const previewQrImage = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'preview-comanda-qr.png')).toString('base64');
+
 function previewJob(profile) {
   const documentType = profile === 'kitchen' ? 'ORDER_KITCHEN' : 'ORDER_CUSTOMER';
   return {
@@ -5,6 +9,7 @@ function previewJob(profile) {
     document_type: documentType,
     payload: {
       documentType,
+      comandaQr: profile === 'kitchen' ? null : { image: previewQrImage, label: 'Escaneie e avalie seu pedido.' },
       store: {
         nome: 'Mercado Entregaí',
         razaoSocial: 'Mercado Entregaí LTDA',

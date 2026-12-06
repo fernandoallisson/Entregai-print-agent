@@ -100,6 +100,7 @@ const blockLabels = {
   items: 'Produtos',
   totals: 'Totais',
   payment: 'Pagamento',
+  comandaQr: 'QR Code e descrição',
   footer: 'Rodapé',
 };
 
@@ -368,8 +369,24 @@ function renderBlockControls() {
           <span>Negrito</span>
         </label>
       </div>
+      ${block.id === 'comandaQr' ? `
+        <div class="field-row">
+          <label for="qrDescription">Descrição personalizada</label>
+          <textarea id="qrDescription" rows="3" maxlength="240" placeholder="Escaneie e avalie seu pedido."></textarea>
+          <small>Deixe vazio para usar a descrição da comanda.</small>
+          <label for="qrDescriptionPosition">Posição da descrição em relação ao QR</label>
+          <select id="qrDescriptionPosition">
+            ${option('right', 'À direita', profile.qr?.descriptionPosition || 'right')}
+            ${option('left', 'À esquerda', profile.qr?.descriptionPosition || 'right')}
+            ${option('above', 'Acima', profile.qr?.descriptionPosition || 'right')}
+            ${option('below', 'Abaixo', profile.qr?.descriptionPosition || 'right')}
+          </select>
+        </div>
+      ` : ''}
     </details>
   `).join('');
+  const qrDescription = document.getElementById('qrDescription');
+  if (qrDescription) qrDescription.value = profile.qr?.description || '';
 }
 
 function renderLayoutForm() {
@@ -836,7 +853,18 @@ blockList.addEventListener('click', (event) => {
   if (button.dataset.action === 'down') moveBlock(index, 1);
 });
 
+blockList.addEventListener('input', (event) => {
+  if (event.target.id !== 'qrDescription') return;
+  printLayout = clone(printLayout);
+  printLayout.customer.qr = { ...printLayout.customer.qr, description: event.target.value };
+  schedulePreview();
+});
+
 blockList.addEventListener('change', (event) => {
+  if (event.target.id === 'qrDescriptionPosition') {
+    updateProfile({ qr: { ...currentProfile().qr, descriptionPosition: event.target.value } });
+    return;
+  }
   const control = event.target.closest('[data-action]');
   if (!control) return;
   const card = control.closest('.block-card');

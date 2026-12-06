@@ -25,6 +25,7 @@ const DEFAULT_PRINT_LAYOUT = {
   customer: {
     paperWidthMm: 80,
     footerText: '',
+    qr: { description: '', descriptionPosition: 'right' },
     layout: {
       marginsMm: { top: 3, right: 2, bottom: 3, left: 3 },
       printableReductionMm: 5,
@@ -67,6 +68,7 @@ const DEFAULT_PRINT_LAYOUT = {
       { id: 'items', enabled: true, size: 'normal', bold: false, align: 'left' },
       { id: 'totals', enabled: true, size: 'large', bold: true, align: 'left' },
       { id: 'payment', enabled: true, size: 'normal', bold: false, align: 'left' },
+      { id: 'comandaQr', enabled: true, size: 'normal', bold: false, align: 'left' },
       { id: 'footer', enabled: false, size: 'normal', bold: false, align: 'center' },
     ],
   },
@@ -125,6 +127,7 @@ const BLOCK_LABELS = {
   items: 'Produtos',
   totals: 'Totais',
   payment: 'Pagamento',
+  comandaQr: 'QR Code e descrição',
   footer: 'Rodapé',
 };
 
@@ -224,6 +227,12 @@ function normalizeProfile(input = {}, fallback) {
   return {
     paperWidthMm: Number.isFinite(Number(input.paperWidthMm)) ? Number(input.paperWidthMm) : fallback.paperWidthMm,
     footerText: typeof input.footerText === 'string' ? input.footerText.slice(0, 240) : fallback.footerText,
+    ...(fallback.qr ? {
+      qr: {
+        description: typeof input.qr?.description === 'string' ? input.qr.description.slice(0, 240) : fallback.qr.description,
+        descriptionPosition: validChoice(input.qr?.descriptionPosition, ['right', 'left', 'above', 'below'], fallback.qr.descriptionPosition),
+      },
+    } : {}),
     layout: normalizeLayout(input.layout, fallback.layout),
     itemOptions: {
       showPrices: typeof input.itemOptions?.showPrices === 'boolean'

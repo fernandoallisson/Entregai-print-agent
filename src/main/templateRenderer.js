@@ -417,6 +417,20 @@ function renderFooter(profile = {}) {
   return `<div class="divider"></div><p>${escapeHtml(footerText)}</p>`;
 }
 
+function renderComandaQr(payload, profile, block) {
+  const qr = payload.comandaQr;
+  if (payload.documentType !== 'ORDER_CUSTOMER' || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(qr?.image || '')) return '';
+  const description = text(profile.qr?.description) || text(qr.label);
+  const position = profile.qr?.descriptionPosition || 'right';
+  const directions = { right: 'row', left: 'row-reverse', above: 'column-reverse', below: 'column' };
+  const stacked = position === 'above' || position === 'below';
+  const alignment = { left: 'flex-start', center: 'center', right: 'flex-end' }[block.align];
+  return `<div style="display:flex;align-items:${stacked ? alignment : 'center'};flex-direction:${directions[position]};gap:2mm;break-inside:avoid;text-align:${block.align}">
+    <img alt="QR da comanda" src="${escapeHtml(qr.image)}" style="width:25mm;height:25mm;flex-shrink:0;max-width:100%;object-fit:contain" />
+    <p style="${stacked ? '' : 'flex:1;'}min-width:0;margin:0;font-size:calc(12px * var(--block-scale));line-height:1.3;white-space:pre-wrap">${escapeHtml(description)}</p>
+  </div>`;
+}
+
 function renderBlock(block, content) {
   const trimmed = text(content);
   if (!block.enabled || !trimmed) return '';
@@ -620,6 +634,8 @@ function renderBlockContent(blockId, context) {
       return isKitchen ? '' : renderTotals(payload.totals, typeLabel);
     case 'payment':
       return isKitchen ? '' : renderPayments(currentPayments(payload));
+    case 'comandaQr':
+      return renderComandaQr({ ...payload, documentType }, profile, profile.blocks.find(block => block.id === 'comandaQr'));
     case 'footer':
       return renderFooter(profile);
     default:

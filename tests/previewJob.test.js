@@ -50,3 +50,14 @@ test('usa o pedido completo solicitado no preview do layout', () => {
   assert.match(html, /Subtotal dos pedidos lançados/);
   assert.match(html, /R\$ 113,68/);
 });
+
+test('preview inclui QR com descrição editável na via do cliente', () => {
+  const customer = previewJob('customer');
+  assert.match(customer.payload.comandaQr.image, /^data:image\/png;base64,/);
+  const html = renderJob(customer, { customer: { qr: { description: 'Seu retorno é importante', descriptionPosition: 'below' } } });
+  assert.match(html, /data-preview-block="comandaQr"/);
+  assert.match(html, /Seu retorno é importante/);
+  assert.match(html, /flex-direction:column;/);
+  assert.equal(previewJob('kitchen').payload.comandaQr, null);
+  assert.doesNotMatch(renderJob(previewJob('kitchen')), /alt="QR da comanda"/);
+});

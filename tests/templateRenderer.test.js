@@ -200,3 +200,48 @@ test('coloca cada produto em uma caixa separada no cupom da cozinha', () => {
   assert.match(html, /\.item \{\s+border: 2px solid #000; padding: 7px;/);
   assert.match(html, /<section class="item configurable-item">/);
 });
+
+test('QR da comanda acompanha apenas a via completa em 58 e 80 mm', () => {
+  const payload = { comandaQr: { image: 'data:image/png;base64,YWJj', label: 'Avalie <pedido>' } };
+  for (const width of [58, 80]) {
+    const customer = renderJob({ document_type: 'ORDER_CUSTOMER', payload }, { customer: { paperWidthMm: width } });
+    assert.match(customer, /QR da comanda/);
+    assert.match(customer, /Avalie &lt;pedido&gt;/);
+    assert.match(customer, /width:25mm;height:25mm/);
+    assert.match(customer, /display:flex;align-items:center;flex-direction:row;gap:2mm/);
+    for (const type of ['ORDER_KITCHEN', 'ORDER_ADDITION']) assert.doesNotMatch(renderJob({ document_type: type, payload }), /QR da comanda/);
+  }
+});
+
+test('QR segue ordem, descrição, formatação e visibilidade configuradas', () => {
+  const job = { document_type: 'ORDER_CUSTOMER', payload: {
+    order: { numeroPedido: '123' },
+    comandaQr: { image: 'data:image/png;base64,YWJj', label: 'Descrição da comanda' },
+  } };
+  const settings = { customer: {
+    qr: { description: '<Avalie>\nSeu pedido', descriptionPosition: 'above' },
+    blocks: [{ id: 'comandaQr', enabled: true, align: 'right', size: 'large', bold: true }, { id: 'title', enabled: true }],
+  } };
+  const html = renderJob(job, settings);
+  assert.equal((html.match(/alt="QR da comanda"/g) || []).length, 1);
+  assert.ok(html.indexOf('data-preview-block="comandaQr"') < html.indexOf('data-preview-block="title"'));
+  assert.match(html, /&lt;Avalie&gt;\nSeu pedido/);
+  assert.match(html, /flex-direction:column-reverse/);
+  const qrBlock = html.match(/<section[^>]*data-preview-block="comandaQr"[^>]*>/)[0];
+  for (const className of ['block-large', 'block-bold', 'align-right']) assert.ok(qrBlock.includes(className));
+  assert.doesNotMatch(html, /Descrição da comanda/);
+  settings.customer.blocks[0].enabled = false;
+  assert.doesNotMatch(renderJob(job, settings), /alt="QR da comanda"/);
+  assert.doesNotMatch(renderJob({ document_type: 'ORDER_CUSTOMER', payload: {} }, settings), /alt="QR da comanda"/);
+});
+
+test('texto vazio usa a descrição da comanda em todas as posições', () => {
+  const job = { document_type: 'ORDER_CUSTOMER', payload: {
+    comandaQr: { image: 'data:image/png;base64,YWJj', label: 'Escaneie no app do entregador para assumir.' },
+  } };
+  for (const [position, direction] of Object.entries({ right: 'row', left: 'row-reverse', above: 'column-reverse', below: 'column' })) {
+    const html = renderJob(job, { customer: { qr: { description: '', descriptionPosition: position } } });
+    assert.match(html, /Escaneie no app do entregador para assumir/);
+    assert.ok(html.includes('flex-direction:' + direction + ';'));
+  }
+});
